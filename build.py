@@ -70,6 +70,11 @@ QUIZZES = [
     ("communication-quiz-bank", "Communication", "communication-graph"),
 ]
 
+# reels repo, title, the graph repo its reels come from (must be in GRAPHS)
+REELS = [
+    ("salesforce-reels", "Salesforce", "salesforce-knowledge-graph"),
+]
+
 # the daily verse history: repo, title, blurb, accent (light, dark)
 HISTORY = ("world-history", "World History",
            "The world, one day at a time: each day a chapter, each verse one sentence of dactylic "
@@ -104,6 +109,15 @@ def load_quiz(repo: str) -> tuple[int, int] | None:
     qs = [q for q in data.get("questions") or [] if q.get("status", "active") == "active"]
     n = len(qs) if qs else int(data.get("active") or data.get("count") or 0)
     return n, len({q.get("area") for q in qs if q.get("area")})
+
+
+def load_reels(repo: str) -> tuple[int, int] | None:
+    """(reels in the feed, topics) from a reels repo's index/manifest.json."""
+    data = load_json(repo, "index/manifest.json")
+    if not isinstance(data, dict):
+        return None
+    rs = data.get("reels") or []
+    return len(rs), len({t for r in rs for t in r.get("topics") or []})
 
 
 def history_card() -> tuple[str, int]:
@@ -223,6 +237,27 @@ def main() -> int:
   <p class="links"><a href="{app}">Start quiz</a><a href="https://github.com/{OWNER}/{repo}">Source</a></p>
 </li>""")
 
+    reel_cards = []
+    tot_reels = 0
+    for repo, title, src in REELS:
+        i = gi[src]
+        app = f"https://{OWNER}.github.io/{repo}/"
+        info = load_reels(repo)
+        if info:
+            n, topics = info
+            tot_reels += n
+            meta = plural(n, "reel") + (plural(topics, "topic") if topics else "")
+        else:
+            meta = '<span>Counts unavailable right now</span>'
+        reel_cards.append(f"""
+<li class="card quiz g{i}">
+  <a class="cover" href="{app}" aria-label="{e(title)} reels"></a>
+  <h3>{e(title)}</h3>
+  <p class="meta">{meta}</p>
+  <p class="when">From the <a class="inline" href="https://{OWNER}.github.io/{src}/">{e(title)} graph</a></p>
+  <p class="links"><a href="{app}">Watch reels</a><a href="https://github.com/{OWNER}/{repo}">Source</a></p>
+</li>""")
+
     recent.sort(key=lambda r: (r[0], r[1]), reverse=True)
     recent_li = "".join(
         f'<li class="g{i}"><a href="{e(u)}">{e(t)}</a><span>{e(g)} · {e(d)}</span></li>'
@@ -252,7 +287,7 @@ def main() -> int:
   <section class="hero">
     <h1>Knowledge graphs</h1>
     <p class="lede">Cited, cross-linked maps of the things I work on and study. Each grows by one researched article an hour, every claim links to the source behind it, and the quizzes turn them into daily practice.</p>
-    <p class="stat">{tot_articles} articles · {tot_sources} cited sources · {tot_questions} quiz questions · {hist_chapters} history chapter{'' if hist_chapters == 1 else 's'} · {len(GRAPHS)} graphs · {len(QUIZZES)} quizzes</p>
+    <p class="stat">{tot_articles} articles · {tot_sources} cited sources · {tot_questions} quiz questions · {tot_reels} reel{'' if tot_reels == 1 else 's'} · {hist_chapters} history chapter{'' if hist_chapters == 1 else 's'} · {len(GRAPHS)} graphs · {len(QUIZZES)} quizzes</p>
   </section>
   <section class="group" aria-labelledby="history-h">
     <h2 id="history-h">History</h2>
@@ -263,6 +298,11 @@ def main() -> int:
     <h2 id="quizzes-h">Quizzes</h2>
     <p class="sub">True-or-false questions drawn from the graphs, in a full-screen feed made for your phone. Swipe right for true, left for false, up for the next one.</p>
     <ul class="cards quizzes">{"".join(quiz_cards)}</ul>
+  </section>
+  <section class="group" aria-labelledby="reels-h">
+    <h2 id="reels-h">Reels</h2>
+    <p class="sub">The graphs as 15-second pixel-art sketches with a recurring cast: facts, mini stories, jokes and busted myths. Swipe up for the next one, tap for sound, and the feed learns what you watch.</p>
+    <ul class="cards quizzes">{"".join(reel_cards)}</ul>
   </section>
   <section class="group" aria-labelledby="graphs-h">
     <h2 id="graphs-h">Graphs</h2>
@@ -281,7 +321,7 @@ def main() -> int:
     (out / "icon.svg").write_text((HERE / "icon.svg").read_text(encoding="utf-8"), encoding="utf-8")
     (out / ".nojekyll").write_text("")
     print(f"Landing page written to {out} ({tot_articles} articles across {len(GRAPHS)} graphs, "
-          f"{tot_questions} questions across {len(QUIZZES)} quizzes).")
+          f"{tot_questions} questions across {len(QUIZZES)} quizzes, {tot_reels} reels).")
     return 0
 
 
