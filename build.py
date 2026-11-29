@@ -73,6 +73,7 @@ QUIZZES = [
 # reels repo, title, the graph repo its reels come from (must be in GRAPHS)
 REELS = [
     ("salesforce-reels", "Salesforce", "salesforce-knowledge-graph"),
+    ("salesforce-cta-reels", "Salesforce CTA", "salesforce-knowledge-graph"),
 ]
 
 # the daily verse history: repo, title, blurb, accent (light, dark)
@@ -254,7 +255,7 @@ def main() -> int:
   <a class="cover" href="{app}" aria-label="{e(title)} reels"></a>
   <h3>{e(title)}</h3>
   <p class="meta">{meta}</p>
-  <p class="when">From the <a class="inline" href="https://{OWNER}.github.io/{src}/">{e(title)} graph</a></p>
+  <p class="when">From the <a class="inline" href="https://{OWNER}.github.io/{src}/">{e(GRAPHS[i][1])} graph</a></p>
   <p class="links"><a href="{app}">Watch reels</a><a href="https://github.com/{OWNER}/{repo}">Source</a></p>
 </li>""")
 
